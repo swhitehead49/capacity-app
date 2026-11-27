@@ -1,3 +1,4 @@
+import { showDate } from "../domain/shared/dates";
 import { and, eq } from "drizzle-orm";
 import { toIsoDate } from "../domain/shared/csv";
 import * as t from "../infrastructure/db/schema";
@@ -8,7 +9,6 @@ import type { Db } from "../infrastructure/db/testDb";
 
 export type HolidayChangeResult = { ok: true } | { ok: false; errors: string[] };
 
-const day = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
 export async function addPublicHoliday(
   db: Db, actor: string, request: { country: string; date: string; name: string; regions: string[]; reason: string },
@@ -30,7 +30,7 @@ export async function addPublicHoliday(
   if (!calendar) return { ok: false, errors: [`Load the ${country} ${year} calendar first`] };
   const sameDay = await db.select().from(t.publicHolidays).where(and(eq(t.publicHolidays.country, country), eq(t.publicHolidays.date, date)));
   if (sameDay.some((h) => h.name.toLowerCase() === name.toLowerCase())) {
-    return { ok: false, errors: [`"${name}" is already a holiday on ${day.format(new Date(`${date}T00:00:00Z`))}`] };
+    return { ok: false, errors: [`"${name}" is already a holiday on ${showDate(date)}`] };
   }
 
   await db.transaction(async (tx) => {

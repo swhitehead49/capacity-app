@@ -65,8 +65,8 @@ test("rename a team and keep its old name in the history", async ({ page }) => {
   await form.getByRole("button", { name: "Rename" }).click();
   await expect(page.getByRole("heading", { name: "Payments & Billing" })).toBeVisible();
   const history = page.getByRole("table", { name: "Name history" });
-  await expect(history.getByRole("row", { name: /Payments & Billing/ })).toContainText("1 Dec 2026");
-  await expect(history.getByRole("row", { name: /^Payments 9 Nov 2026/ })).toBeVisible();
+  await expect(history.getByRole("row", { name: /Payments & Billing/ })).toContainText("01/12/2026");
+  await expect(history.getByRole("row", { name: /^Payments 09\/11\/2026/ })).toBeVisible();
 });
 
 // sean, 16 Nov 2026: the Admin retires a team in the master list, for every project at once.
@@ -86,11 +86,11 @@ test("retire an empty team and name its successor", async ({ page }) => {
   await form.getByLabel("Last day").fill("2026-12-31");
   await form.getByLabel("Replaced by").selectOption({ label: "T100 | Payments & Billing" });
   await form.getByRole("button", { name: "Retire team" }).click();
-  await expect(page.getByText("Retiring 31 Dec 2026")).toBeVisible();
+  await expect(page.getByText("Retiring 31/12/2026")).toBeVisible();
   await expect(page.getByRole("link", { name: "T100 | Payments & Billing" })).toBeVisible();
   await asRole(page, "manager");
   await page.goto("/p/default/teams?choose=1");
-  await expect(page.getByRole("row", { name: /T002/ })).toContainText("Retiring 31 Dec 2026");
+  await expect(page.getByRole("row", { name: /T002/ })).toContainText("Retiring 31/12/2026");
 });
 
 test("move a team to another value stream", async ({ page }) => {

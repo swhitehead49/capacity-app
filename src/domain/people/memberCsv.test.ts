@@ -36,7 +36,7 @@ describe("parseMemberCsv", () => {
       "Line 2: Team % must be more than 0 and at most 100",
       'Line 2: Shared_Resource must be Yes or No, not "Maybe"',
       'Line 2: "31/02/2027" is not a real date (use YYYY-MM-DD or DD/MM/YYYY)',
-      "Line 3: End date must be on or after the start date (1 Dec 2026)",
+      "Line 3: End date must be on or after the start date (01/12/2026)",
     ]);
   });
 

@@ -56,7 +56,7 @@ describe("addPublicHoliday", () => {
   it("refuses the same holiday twice", async () => {
     await addPublicHoliday(db, actor, visit);
     expect(await addPublicHoliday(db, actor, { ...visit, name: "company day" }))
-      .toEqual({ ok: false, errors: ['"company day" is already a holiday on 1 Jul 2026'] });
+      .toEqual({ ok: false, errors: ['"company day" is already a holiday on 01/07/2026'] });
   });
 
   it("is kept when the calendar is reloaded", async () => {

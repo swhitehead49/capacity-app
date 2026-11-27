@@ -1,3 +1,4 @@
+import { showDate } from "@/src/domain/shared/dates";
 import { eq } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import { getOverride } from "@/src/application/saveOverride";
@@ -65,5 +66,5 @@ export default async function EditOverride({ params }: { params: Promise<{ proje
 }
 
 function formatDate(iso: string) {
-  return new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+  return showDate(iso); // FR-21: dd/mm/yyyy
 }

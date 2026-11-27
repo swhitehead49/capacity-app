@@ -161,7 +161,7 @@ describe("listTeamsOverview", () => {
     const teams = await listTeamsOverview(db, today);
     expect(teams.map((x) => [x.id, x.name, x.status, x.members])).toEqual([
       ["T001", "Example Team A", "Active", 0],
-      ["T002", "Example Team B", "Retired 31 Oct 2026", 0],
+      ["T002", "Example Team B", "Retired 31/10/2026", 0],
       ["T017", "DRGW", "Active", 10],
     ]);
   });
@@ -188,7 +188,7 @@ describe("listTeamsOverview", () => {
   it("a team retiring later still shows as active until then", async () => {
     await retireTeam(db, actor, { teamId: "T002", retiredOn: "2026-12-31", successorTeamIds: [] });
     const teams = await listTeamsOverview(db, today);
-    expect(teams.find((x) => x.id === "T002")?.status).toBe("Retiring 31 Dec 2026");
+    expect(teams.find((x) => x.id === "T002")?.status).toBe("Retiring 31/12/2026");
   });
 });
 

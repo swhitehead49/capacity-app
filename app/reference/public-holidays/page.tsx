@@ -1,3 +1,4 @@
+import { showDateTime } from "@/src/domain/shared/dates";
 import { listHolidayCalendars } from "@/src/application/loadHolidayCalendar";
 import { today } from "@/src/infrastructure/db/appDb";
 import { openProjectDbs, sharedDb } from "@/app/lib/project";
@@ -5,7 +6,6 @@ import { loadCalendarAction, uploadCsvAction } from "./actions";
 
 export const dynamic = "force-dynamic";
 
-const dateTime = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 
 function LoadButton({ country, year, label }: { country: string; year: number; label: string }) {
   return (
@@ -70,7 +70,7 @@ export default async function PublicHolidaysPage({ searchParams }: { searchParam
               <td>{c.regions.length === 0
                 ? <span className="muted">No locations in {c.country}</span>
                 : c.regions.map((r) => <div key={r.code} title={r.name}>{r.code} {r.holidays}</div>)}</td>
-              <td>{dateTime.format(c.loadedAt)}</td>
+              <td>{showDateTime(c.loadedAt)}</td>
               <td>{c.source === "CSV upload" ? <span className="muted">Upload again below</span> : <LoadButton country={c.country} year={c.year} label="Reload" />}</td>
             </tr>
           ))}

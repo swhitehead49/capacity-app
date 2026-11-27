@@ -171,7 +171,7 @@ describe("endMember (BR-22)", () => {
     const added = await addMember(db, actor, { teamId: "T001", email: "a@example.com", teamAllocation: 0.5, sharedResource: false, startDate: "2026-12-01", person: newPerson });
     if (!added.ok) throw new Error("setup failed");
     const result = await endMember(db, actor, { assignmentId: added.id, endDate: "2026-11-30" });
-    expect(result).toEqual({ ok: false, errors: ["End date must be on or after the start date (1 Dec 2026)"] });
+    expect(result).toEqual({ ok: false, errors: ["End date must be on or after the start date (01/12/2026)"] });
   });
 });
 

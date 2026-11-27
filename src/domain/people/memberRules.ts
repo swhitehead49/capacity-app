@@ -1,3 +1,4 @@
+import { showDate } from "../shared/dates";
 import type { IsoDate } from "../capacity/workingWindow";
 
 // FR-03, FR-05, BR-21, BR-22. Pure checks; each returns a list of plain-English problems (empty = fine).
@@ -95,7 +96,4 @@ export function dayBefore(date: IsoDate): IsoDate {
   return d.toISOString().slice(0, 10);
 }
 
-function formatDay(date: IsoDate): string {
-  return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })
-    .format(new Date(`${date}T00:00:00Z`));
-}
+const formatDay = (date: IsoDate): string => showDate(date); // FR-21: dd/mm/yyyy

@@ -20,7 +20,7 @@ test("shows 12 sprints and 5 quarters with the capacity already known", async ({
   const sprints = page.getByRole("table", { name: "Sprints" });
   await expect(sprints.getByRole("row")).toHaveCount(13); // header + 12
   const s001 = sprints.getByRole("row", { name: /S001/ });
-  await expect(s001).toContainText("26 Oct 2026");
+  await expect(s001).toContainText("26/10/2026");
   await expect(s001).toContainText("72.5"); // available person-days
   await expect(s001).toContainText("58.0"); // engineering person-days
   await expect(s001).toContainText("Team default");

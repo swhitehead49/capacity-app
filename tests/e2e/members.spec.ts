@@ -57,7 +57,7 @@ test("end a membership", async ({ page }) => {
   await page.getByLabel("Last day on the team").fill("2026-11-30");
   await page.getByRole("button", { name: "End membership" }).click();
   await expect(page.getByRole("table", { name: "Current members" }).getByRole("row", { name: /j@example\.com/ }))
-    .toContainText("30 Nov 2026");
+    .toContainText("30/11/2026");
 });
 
 test("move a member to another team", async ({ page }) => {
@@ -68,10 +68,10 @@ test("move a member to another team", async ({ page }) => {
   await page.getByRole("button", { name: "Move" }).click();
   await expect(page).toHaveURL(/\/p\/default\/teams\/T001\/members$/);
   await expect(page.getByRole("table", { name: "Current members" }).getByRole("row", { name: /h@example\.com/ }))
-    .toContainText("1 Dec 2026");
+    .toContainText("01/12/2026");
   await page.goto("/p/default/teams/T017/members");
   await expect(page.getByRole("table", { name: "Current members" }).getByRole("row", { name: /h@example\.com/ }))
-    .toContainText("30 Nov 2026");
+    .toContainText("30/11/2026");
 });
 
 // FR-05c (sean, 24 Nov 2026): emails are optional; a name is enough.

@@ -1,3 +1,4 @@
+import { showDate } from "../domain/shared/dates";
 import { readBaseCountry } from "../domain/organisation/baseCountry";
 import { and, asc, desc, eq, gt, inArray, isNull, lte, ne, or, sql } from "drizzle-orm";
 import { TEAM_DETAIL_FIELDS, emptyTeamDetails, looksLikeEmail, validateTeamDetails, type TeamDetails } from "../domain/organisation/teamDetails";
@@ -12,8 +13,7 @@ import { resolveStandard, type StandardAllocation } from "./standardAllocation";
 
 export type TeamResult = { ok: true; id: string; warnings: string[] } | { ok: false; errors: string[] };
 
-const day = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
-const formatDay = (date: string) => day.format(new Date(`${date}T00:00:00Z`));
+const formatDay = showDate; // FR-21: dd/mm/yyyy
 
 /**
  * UC15: a new team with a permanent ID, its first name, and the project's standard allocation (or a Draft default, BR-17).

@@ -59,7 +59,7 @@ describe("validateMembership", () => {
 
 describe("validateEndDate", () => {
   it("an end date can't be before the start", () => {
-    expect(validateEndDate({ startDate: "2026-11-09", endDate: "2026-11-08" })).toEqual(["End date must be on or after the start date (9 Nov 2026)"]);
+    expect(validateEndDate({ startDate: "2026-11-09", endDate: "2026-11-08" })).toEqual(["End date must be on or after the start date (09/11/2026)"]);
   });
 
   it("ending on the start day is allowed (one day on the team)", () => {

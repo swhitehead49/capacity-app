@@ -38,7 +38,7 @@ test("save a future default: it is listed but today's stays in force", async ({ 
   await form.getByLabel("Reason").fill("New year plan");
   await form.getByRole("button", { name: "Save default" }).click();
   const history = page.getByRole("table", { name: "Default history" });
-  await expect(history.getByRole("row", { name: /1 Jan 2027/ })).toContainText("New year plan");
+  await expect(history.getByRole("row", { name: /01\/01\/2027/ })).toContainText("New year plan");
   await expect(page.getByRole("region", { name: "In force today" })).toContainText("Organisational 20%");
 });
 

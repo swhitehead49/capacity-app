@@ -19,7 +19,7 @@ test("book leave for a team member; the planner takes it off; cancel it", async 
   await form.getByLabel("To").fill("2027-03-12");
   await form.getByLabel("Type").selectOption("Annual leave");
   await form.getByRole("button", { name: "Book leave" }).click();
-  const booked = page.getByRole("table", { name: "Leave" }).getByRole("row", { name: /1 Mar 2027/ });
+  const booked = page.getByRole("table", { name: "Leave" }).getByRole("row", { name: /01\/03\/2027/ });
   await expect(booked).toContainText("Booked");
 
   await page.goto("/p/default/teams/T017");

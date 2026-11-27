@@ -1,3 +1,4 @@
+import { showDate } from "@/src/domain/shared/dates";
 import { notFound } from "next/navigation";
 import { ensurePeriods } from "@/src/application/ensurePeriods";
 import { getTeamPlan, type PlanRow } from "@/src/application/getTeamPlan";
@@ -63,5 +64,5 @@ function days(value: number | null, decimals = 1) {
 }
 
 function formatDate(iso: string) {
-  return new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+  return showDate(iso); // FR-21: dd/mm/yyyy
 }

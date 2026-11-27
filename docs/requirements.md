@@ -152,6 +152,7 @@ UC01 is the core use case. Every other use case exists to make its numbers trust
 | FR-19 | Organisation | All screens, reports and totals pick up new and retired teams automatically. There are no fixed limits on teams, people or members per team. |
 | FR-20 | Calendars | Load public holidays for DE, FR, AT and BE from the **OpenHolidays API** (https://openholidaysapi.org), including regional holidays by ISO 3166-2 subdivision (e.g. DE-BY). Map each location to a country and subdivision. Refresh every year in the horizon and cache the data locally, so calculations don't depend on the API being available. **India** is not covered: the Capacity Admin uploads the company holiday list as a CSV each year. |
 | FR-20a | Calendars | Add or remove single public holidays in a loaded calendar (sean, 15 Nov 2026), on the calendar's View page: date, name, regions (none = whole country), optional reason. Added holidays are kept on reload; removed loaded holidays stay removed (listed, with Put back). Every change is audited and applies to all projects. |
+| FR-21 | Display | Every date in the app is shown as dd/mm/yyyy (sean, 27 Nov 2026), e.g. 30/11/2026; times as dd/mm/yyyy hh:mm, UK time. Imports accept YYYY-MM-DD or DD/MM/YYYY. Date pickers follow the browser's own language setting. |
 
 ## 6. Business rules
 
