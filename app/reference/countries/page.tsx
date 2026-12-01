@@ -8,8 +8,8 @@ export const dynamic = "force-dynamic";
 const pct = (fraction: number) => `${Math.round(fraction * 1000) / 10}%`;
 
 /** Reference data, Countries tab (FR-22, sean, 1 Dec 2026): the capacity mode, and each country's adjustment. */
-export default async function Countries({ searchParams }: { searchParams: Promise<{ saved?: string; mode?: string }> }) {
-  const { saved, mode: modeSaved } = await searchParams;
+export default async function Countries({ searchParams }: { searchParams: Promise<{ saved?: string; mode?: string; copied?: string }> }) {
+  const { saved, mode: modeSaved, copied } = await searchParams;
   const shared = await sharedDb();
   const mode = await getCapacityMode(shared);
   const countries = await listCountryAdjustments(shared);
@@ -29,6 +29,7 @@ export default async function Countries({ searchParams }: { searchParams: Promis
         adjustment factor. A team uses the country of its base location.
       </p>
       {saved && <p role="status" className="notice">Saved {saved}.</p>}
+      {copied && <p role="status" className="notice">Copied {copied.split(":")[0]}&apos;s settings to {copied.split(":")[1]?.split(",").join(", ")}.</p>}
       <table aria-label="Countries">
         <thead>
           <tr><th>Country</th><th>Public holidays</th><th>Personal holidays</th><th>Sick days</th><th>Days lost a year</th><th>Adjustment factor</th><th></th></tr>

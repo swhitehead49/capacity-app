@@ -5,7 +5,7 @@ import * as t from "../infrastructure/db/schema";
 import { createTestDb, type Db } from "../infrastructure/db/testDb";
 import { getTeamPlan } from "./getTeamPlan";
 import {
-  fteOn, getCapacityMode, getTeamFte, listCountryAdjustments, saveCountryAdjustment, setCapacityMode, setTeamFte,
+  copyCountryAdjustment, fteOn, getCapacityMode, getTeamFte, listCountryAdjustments, saveCountryAdjustment, setCapacityMode, setTeamFte,
 } from "./highLevel";
 
 // FR-22 (sean, 1 Dec 2026): high-level mode. Decided 1 Dec: the mode is system-wide (Admin, Reference data), Detailed
@@ -57,6 +57,34 @@ describe("country adjustments", () => {
       "The monthly percentages must add up to 100% (they add up to 108%)",
     ] });
     expect(await db.select().from(t.countryAdjustments)).toHaveLength(0);
+  });
+});
+
+describe("copy a country's settings to other countries (sean, 1 Dec 2026)", () => {
+  beforeEach(async () => {
+    await db.insert(t.locations).values([
+      { code: "AT", country: "AT", name: "Austria", standardHours: 40 },
+      { code: "FR", country: "FR", name: "France", standardHours: 35 },
+    ]);
+  });
+
+  it("copies the annual days and monthly split to each country ticked, replacing what they had, and logs it", async () => {
+    await saveCountryAdjustment(db, actor, { ...de, country: "AT", sickDays: "9" });
+    await saveCountryAdjustment(db, actor, { ...de, monthShares: ["20", ...Array(11).fill(String(80 / 11))] });
+    expect(await copyCountryAdjustment(db, actor, { from: "DE", to: ["AT", "FR"] })).toEqual({ ok: true, count: 2 });
+    const rows = await listCountryAdjustments(db);
+    for (const country of ["AT", "FR"]) {
+      expect(rows.find((r) => r.country === country)?.adjustment).toMatchObject({ publicHolidays: 10, personalHolidays: 30, sickDays: 5 });
+      expect(rows.find((r) => r.country === country)?.adjustment?.monthShares[0]).toBe(20);
+    }
+    expect((await db.select().from(t.auditLog)).filter((a) => a.action === "copy from DE").map((a) => a.entityId)).toEqual(["AT", "FR"]);
+  });
+
+  it("refuses a country with nothing to copy, no countries ticked, or an unknown one", async () => {
+    expect(await copyCountryAdjustment(db, actor, { from: "DE", to: ["AT"] })).toEqual({ ok: false, errors: ["DE has no settings to copy yet"] });
+    await saveCountryAdjustment(db, actor, de);
+    expect(await copyCountryAdjustment(db, actor, { from: "DE", to: [] })).toEqual({ ok: false, errors: ["Tick at least one country to copy to"] });
+    expect(await copyCountryAdjustment(db, actor, { from: "DE", to: ["XX", "DE"] })).toEqual({ ok: false, errors: ["Unknown country XX", "DE can't be copied to itself"] });
   });
 });
 

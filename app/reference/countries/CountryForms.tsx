@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { ActionForm, type Values } from "@/app/lib/ActionForm";
-import { saveCountryAdjustmentAction, setCapacityModeAction } from "./actions";
+import { copyCountryAdjustmentAction, saveCountryAdjustmentAction, setCapacityModeAction } from "./actions";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const WORKING_DAYS_A_YEAR = 261;
@@ -75,5 +75,36 @@ function Fields({ v }: { v: Values }) {
         Spread equally
       </button>
     </>
+  );
+}
+
+/** Copy this country's settings to others; those that already have their own are replaced (sean, 1 Dec 2026). */
+export function CopyCountryForm({ country, others }: { country: string; others: { country: string; hasSettings: boolean }[] }) {
+  const [ticked, setTicked] = useState<string[]>([]);
+  const all = others.map((o) => o.country);
+  const replacing = others.filter((o) => o.hasSettings && ticked.includes(o.country)).map((o) => o.country);
+  return (
+    <ActionForm action={copyCountryAdjustmentAction} hidden={{ country }} values={{}} submitLabel="Copy" label="Copy to other countries">
+      {() => (
+        <>
+          <label className="check">
+            <input type="checkbox" checked={ticked.length === all.length && all.length > 0}
+              onChange={(e) => setTicked(e.target.checked ? all : [])} /> All countries
+          </label>
+          <div className="grid">
+            {others.map((o) => (
+              <label key={o.country} className="check">
+                <input type="checkbox" name="to" value={o.country} checked={ticked.includes(o.country)}
+                  onChange={(e) => setTicked(e.target.checked ? [...ticked, o.country] : ticked.filter((c) => c !== o.country))} />
+                {" "}{o.country}{o.hasSettings ? " (has its own settings)" : ""}
+              </label>
+            ))}
+          </div>
+          {replacing.length > 0 && (
+            <p role="note" className="errors">This replaces the settings {replacing.join(", ")} already {replacing.length === 1 ? "has" : "have"}.</p>
+          )}
+        </>
+      )}
+    </ActionForm>
   );
 }

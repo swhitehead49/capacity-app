@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { saveCountryAdjustment, setCapacityMode, type CapacityMode } from "@/src/application/highLevel";
+import { copyCountryAdjustment, saveCountryAdjustment, setCapacityMode, type CapacityMode } from "@/src/application/highLevel";
 import { sharedDb } from "@/app/lib/project";
 import { failed, type FormState } from "@/app/lib/formState";
 
@@ -27,4 +27,13 @@ export async function saveCountryAdjustmentAction(previous: FormState, form: For
   });
   if (!result.ok) return failed(previous, form, result.errors);
   redirect(`/reference/countries?saved=${encodeURIComponent(country.trim().toUpperCase())}`);
+}
+
+/** Copy this country's settings to the countries ticked (sean, 1 Dec 2026). */
+export async function copyCountryAdjustmentAction(previous: FormState, form: FormData): Promise<FormState> {
+  const from = text(form, "country");
+  const to = form.getAll("to").map(String);
+  const result = await copyCountryAdjustment(await sharedDb(), ACTOR, { from, to });
+  if (!result.ok) return failed(previous, form, result.errors);
+  redirect(`/reference/countries?copied=${encodeURIComponent(`${from}:${to.join(",")}`)}`);
 }

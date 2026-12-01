@@ -81,6 +81,32 @@ export async function saveCountryAdjustment(
   return { ok: true };
 }
 
+/** Copy one country's annual days and monthly split to other countries, replacing theirs (sean, 1 Dec 2026). */
+export async function copyCountryAdjustment(
+  shared: Db, actor: string, request: { from: string; to: string[] },
+): Promise<{ ok: true; count: number } | { ok: false; errors: string[] }> {
+  const from = request.from.trim().toUpperCase();
+  const source = await shared.query.countryAdjustments.findFirst({ where: eq(t.countryAdjustments.country, from) });
+  if (!source) return { ok: false, errors: [`${from} has no settings to copy yet`] };
+  const to = [...new Set(request.to.map((c) => c.trim().toUpperCase()).filter(Boolean))];
+  if (!to.length) return { ok: false, errors: ["Tick at least one country to copy to"] };
+  const countries = countriesOf(await shared.select().from(t.locations));
+  const errors = [
+    ...to.filter((c) => !countries.includes(c)).map((c) => `Unknown country ${c}`),
+    ...(to.includes(from) ? [`${from} can't be copied to itself`] : []),
+  ];
+  if (errors.length) return { ok: false, errors };
+  const before = new Map((await shared.select().from(t.countryAdjustments)).map((r) => [r.country, r]));
+  await shared.transaction(async (tx) => {
+    for (const country of to) {
+      const row = { ...source, country };
+      await tx.insert(t.countryAdjustments).values(row).onConflictDoUpdate({ target: t.countryAdjustments.country, set: row });
+      await tx.insert(t.auditLog).values({ actor, entity: "country_adjustments", entityId: country, action: `copy from ${from}`, before: before.get(country) ?? null, after: row });
+    }
+  });
+  return { ok: true, count: to.length };
+}
+
 /** A team's FTE history, newest first. */
 export async function getTeamFte(db: Db, teamId: string) {
   return db.select().from(t.teamFte).where(eq(t.teamFte.teamId, teamId)).orderBy(desc(t.teamFte.effectiveFrom), desc(t.teamFte.id));

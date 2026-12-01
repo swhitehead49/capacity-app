@@ -41,3 +41,23 @@ test("an Engineering manager sets a team's FTE from a date", async ({ page }) =>
   await expect(page.getByRole("region", { name: "FTE today" })).toContainText("6.5");
   await expect(page.getByRole("table", { name: "FTE history" })).toContainText("01/11/2026");
 });
+
+// sean, 1 Dec 2026: copy one country's settings to other countries.
+test.describe("Admin: copy a country's settings", () => {
+  test.use({ storageState: "tests/e2e/admin-role.json" });
+
+  test("copies DE's settings to the countries ticked", async ({ page }) => {
+    await page.goto("/reference/countries/DE");
+    const set = page.getByRole("form", { name: "Country adjustment" });
+    await set.getByLabel("Public holidays (days a year)").fill("10");
+    await set.getByLabel("Personal holidays (days a year)").fill("30");
+    await set.getByLabel("Sick days (days a year)").fill("5");
+    await set.getByRole("button", { name: "Save" }).click();
+    await page.goto("/reference/countries/DE");
+    const copy = page.getByRole("form", { name: "Copy to other countries" });
+    await copy.getByLabel("All countries").check();
+    await copy.getByRole("button", { name: "Copy" }).click();
+    await expect(page.getByRole("status")).toContainText("Copied DE's settings to IN");
+    await expect(page.getByRole("table", { name: "Countries" }).getByRole("row", { name: /^IN/ })).toContainText("17.2%");
+  });
+});
