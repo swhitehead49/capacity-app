@@ -153,3 +153,22 @@ test("the Admin archives and restores a project on Reference data → Projects",
   await expect(page.getByRole("status")).toContainText("Restored archive-me");
   await expect(page.getByRole("button", { name: "Archive Default" })).toBeVisible(); // Default can be archived too
 });
+
+// FR-23 (sean, 1 Dec 2026): each project's release plan; every sprint gets its Legal and Functional release.
+test.describe("Admin: a project's releases", () => {
+  test.use({ storageState: "tests/e2e/admin-role.json" });
+
+  test("paste the release plan; each sprint shows its Legal and Functional release", async ({ page }) => {
+    await page.goto("/reference/projects/default");
+    await page.getByRole("link", { name: "Releases and sprints" }).click();
+    const form = page.getByRole("form", { name: "Load release plan" });
+    await form.getByLabel(/Release plan/).fill(
+      "Release\tPhase\tStart (Mon)\tEnd (Fri)\n84.45.00\t84.45.00 Development & Test\t12/10/2026\t22/01/2027\n84.44.07 LEGAL\t84.44.07 Development & Test\t11/01/2027\t19/02/2027",
+    );
+    await form.getByRole("button", { name: "Load release plan" }).click();
+    await expect(page.getByRole("status")).toContainText("Loaded 2 releases");
+    const sprints = page.getByRole("table", { name: "Sprints and releases" });
+    await expect(sprints.getByRole("row", { name: /^S001/ })).toContainText("84.45.00");
+    await expect(sprints.getByRole("row", { name: /^S007/ })).toContainText("84.44.07 LEGAL");
+  });
+});

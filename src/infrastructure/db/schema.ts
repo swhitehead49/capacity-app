@@ -243,3 +243,13 @@ export const systemSettings = pgTable("system_settings", {
   id: integer("id").primaryKey().default(1),
   capacityMode: text("capacity_mode", { enum: ["High level", "Detailed"] }).notNull(),
 }, (t) => [check("system_settings_single_row", sql`${t.id} = 1`)]);
+
+/** FR-23 (sean, 1 Dec 2026): a project's release plan. Sprints map to releases by date (worked out, not stored). */
+export const releases = pgTable("releases", {
+  id: serial("id").primaryKey(),
+  releaseId: text("release_id").notNull().unique(), // e.g. "84.45.00" or "84.44.07 LEGAL"
+  kind: text("kind", { enum: ["Legal", "Functional"] }).notNull(),
+  phase: text("phase").notNull(), // e.g. "84.45.00 Development & Test"
+  startDate: date("start_date").notNull(),
+  endDate: date("end_date").notNull(),
+});

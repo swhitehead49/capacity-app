@@ -24,6 +24,7 @@ export default async function ProjectSetup({ params, searchParams }: {
     <>
       <p className="muted"><Link href="/reference/projects">← Projects</Link></p>
       <h2>Set up {project.name}</h2>
+      <p><Link href={`/reference/projects/${project.id}/releases`}>Releases and sprints</Link></p>
       <p className="muted">A team is in the project when it is ticked. Ticking a value stream puts all its teams in; you can then
         leave single teams out, or add teams from other value streams or with none. Each section has its own Update button.</p>
       {(created || streams || teamsChanged) && (
