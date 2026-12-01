@@ -144,18 +144,22 @@ describe("deleteMasterTeam", () => {
 
 // FR-18q (sean, 22 Nov 2026): clear out the whole provisional list at once.
 describe("deleteProvisionalTeams", () => {
-  it("deletes every unused Provisional team everywhere; keeps Confirmed and used ones, saying why", async () => {
+  it("sean, 1 Dec 2026: deletes EVERY Provisional team everywhere, used or not, with all its data; Confirmed teams stay", async () => {
     await addTeam(shared, actor, { id: "T3", name: "Viewer", valueStream: "Clinical", leadEmail: null, effectiveFrom: "2026-11-02" });
     await shared.update(t.teams).set({ idStatus: "Confirmed" }).where(eq(t.teams.id, "T1"));
     await syncTeams(project, shared, today);
+    // T3 is used in the project: a member, their leave and an allocation change
+    await project.insert(t.people).values({ email: "ada@example.com" });
+    await project.insert(t.assignments).values({ personEmail: "ada@example.com", teamId: "T3", teamAllocation: 1 });
+    await project.insert(t.absences).values({ personEmail: "ada@example.com", startDate: "2026-12-01", endDate: "2026-12-02", type: "Annual leave", status: "Booked" });
     await project.insert(t.allocationSettings).values({
       teamId: "T3", level: "Team default", status: "Draft", effectiveFrom: null, overhead: null, run: 0, fix: 0, sustain: 0, change: 0, owner: actor,
     });
-    expect(await deleteProvisionalTeams(shared, [project], actor)).toEqual({
-      deleted: ["T2"],
-      kept: ["T3: already used in a project (members, leave or allocation changes), so retire it instead"],
-    });
-    expect((await shared.select().from(t.teams)).map((x) => x.id).sort()).toEqual(["T1", "T3"]);
+    expect(await deleteProvisionalTeams(shared, [{ name: "Imaging", db: project }], actor)).toEqual({ deleted: ["T2", "T3"], kept: [] });
+    expect((await shared.select().from(t.teams)).map((x) => x.id).sort()).toEqual(["T1"]);
+    expect((await project.select().from(t.teams)).map((x) => x.id).sort()).toEqual(["T1"]);
+    expect(await project.select().from(t.people)).toEqual([]); // only on T3, so they go with it
+    expect(await project.select().from(t.absences)).toEqual([]);
     expect(await copy("T2")).toBeUndefined();
   });
 });

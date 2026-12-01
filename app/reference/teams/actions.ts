@@ -114,10 +114,10 @@ export async function deleteTeamAction(previous: FormState, form: FormData): Pro
   redirect(`/reference/teams?deleted=${encodeURIComponent(teamId)}`);
 }
 
-/** FR-18q (sean, 22 Nov 2026): delete every unused Provisional team at once, after confirming. */
+/** FR-18q (sean, 22 Nov 2026; 1 Dec 2026: used ones too, with all their data): delete every Provisional team, after confirming. */
 export async function deleteProvisionalTeamsAction(previous: FormState, form: FormData): Promise<FormState> {
   if (read(form, "confirm").toUpperCase() !== "DELETE") return failed(previous, form, ["Type DELETE to confirm"]);
-  const { deleted, kept } = await deleteProvisionalTeams(await sharedDb(), (await allProjectDbs()).map((p) => p.db), ACTOR);
+  const { deleted, kept } = await deleteProvisionalTeams(await sharedDb(), await allProjectDbs(), ACTOR);
   const params = new URLSearchParams({ bulkDeleted: String(deleted.length) });
   if (kept.length) params.set("kept", kept.slice(0, MAX_SHOWN).join("\n"));
   redirect(`/reference/teams?${params}`);
