@@ -38,7 +38,7 @@ function PlanTable({ caption, rows, projectId, teamId }: { caption: string; rows
       <caption>{caption}</caption>
       <thead>
         <tr>
-          <th>Period</th><th>Dates</th><th>FTE</th><th>Available</th><th>Engineering</th><th>Unplanned</th>
+          <th>Period</th><th>Dates</th>{caption === "Sprints" && <><th>Legal release</th><th>Functional release</th></>}<th>FTE</th><th>Available</th><th>Engineering</th><th>Unplanned</th>
           <th>Maintenance</th><th>Technical improvements</th><th>Change</th><th>Enabling/<wbr />Training</th><th>Allocation from</th><th>Status</th><th></th>
         </tr>
       </thead>
@@ -47,6 +47,7 @@ function PlanTable({ caption, rows, projectId, teamId }: { caption: string; rows
           <tr key={row.periodId}>
             <td>{row.periodId}</td>
             <td>{formatDate(row.start)} – {formatDate(row.end)}</td>
+            {caption === "Sprints" && <><td>{row.legalRelease ?? <span className="empty">–</span>}</td><td>{row.functionalRelease ?? <span className="empty">–</span>}</td></>}
             <td>{days(row.allocatedFte, 2)}</td>
             <td>{days(row.calendarAvailableDays)}</td>
             <td>{days(row.engineeringDays)}</td>

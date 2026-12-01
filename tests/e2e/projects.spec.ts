@@ -171,4 +171,23 @@ test.describe("Admin: a project's releases", () => {
     await expect(sprints.getByRole("row", { name: /^S001/ })).toContainText("84.45.00");
     await expect(sprints.getByRole("row", { name: /^S007/ })).toContainText("84.44.07 LEGAL");
   });
+
+  test("the Sprint calendar tab shows the project's release IDs for each sprint", async ({ page }) => {
+    await page.goto("/reference/projects/default/releases");
+    const form = page.getByRole("form", { name: "Load release plan" });
+    await form.getByLabel(/Release plan/).fill("84.45.00\tDev\t12/10/2026\t22/01/2027\n84.44.07 LEGAL\tDev\t11/01/2027\t19/02/2027");
+    await form.getByRole("button", { name: "Load release plan" }).click();
+    await page.goto("/reference/sprint-calendar?project=default");
+    const s007 = page.getByRole("table", { name: "Sprints" }).getByRole("row", { name: /^S007/ });
+    await expect(s007).toContainText("84.44.07 LEGAL");
+    await expect(s007).toContainText("84.45.00");
+  });
+});
+
+// sean, 1 Dec 2026: the team's Capacity tab shows each sprint's Legal and Functional release too.
+test("the Team Planner shows each sprint's releases", async ({ page }) => {
+  await page.goto("/p/default/teams/T017");
+  const sprints = page.getByRole("table", { name: "Sprints" });
+  await expect(sprints.getByRole("columnheader", { name: "Legal release" })).toBeVisible();
+  await expect(sprints.getByRole("columnheader", { name: "Functional release" })).toBeVisible();
 });

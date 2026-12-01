@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it } from "vitest";
 import * as t from "../infrastructure/db/schema";
 import { createTestDb, type Db } from "../infrastructure/db/testDb";
 import { getReleasePlan, loadReleases, removeRelease } from "./releases";
+import { getTeamPlan } from "./getTeamPlan";
+import { seedDrgw } from "../infrastructure/db/fixtures";
 
 // FR-23 (sean, 1 Dec 2026): each project has its own release plan; the sprint calendar is shared, so each sprint's
 // Legal and Functional release are worked out per project from the plan's dates.
@@ -51,5 +53,15 @@ describe("project release plan", () => {
     const [first] = await project.select().from(t.releases);
     expect(await removeRelease(project, actor, { id: first!.id })).toEqual({ ok: true });
     expect(await project.select().from(t.releases)).toHaveLength(1);
+  });
+});
+
+describe("the Team Planner shows each sprint's releases (sean, 1 Dec 2026)", () => {
+  it("adds the Legal and Functional release ID to each sprint row; quarters have none", async () => {
+    await seedDrgw(project); // T017 and sprint S001 (26 Oct – 8 Nov 2026)
+    await loadReleases(project, actor, { text: plan });
+    const teamPlan = await getTeamPlan(project, { teamId: "T017", today: "2026-11-08" });
+    expect(teamPlan.sprints[0]).toMatchObject({ periodId: "S001", legalRelease: null, functionalRelease: "84.45.00" });
+    expect(teamPlan.quarters[0]).toMatchObject({ legalRelease: null, functionalRelease: null });
   });
 });

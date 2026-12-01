@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import type { AllocationSource } from "../domain/capacity/allocation";
 import { highLevelCapacity } from "../domain/capacity/highLevel";
+import { sprintReleases } from "../domain/releases/releases";
 import { teamCapacity, type CapacityStatus } from "../domain/capacity/teamCapacity";
 import { fteOn, getCapacityMode, getCountryAdjustment, getTeamFte } from "./highLevel";
 import { planningHorizon } from "../domain/planning/periods";
@@ -28,6 +29,9 @@ export interface PlanRow {
   editLevel: "Sprint override" | "Quarter override"; // what the Edit button opens
   /** FR-22: in high-level mode, what is missing for this period (e.g. "FTE"); empty in detailed mode. */
   missing: string[];
+  /** FR-23: the project's Legal and Functional release for a sprint (null for quarters, or none). */
+  legalRelease: string | null;
+  functionalRelease: string | null;
 }
 
 /** UC01: everything the Team Planner shows for one team, as of `today`. */
@@ -44,6 +48,8 @@ export async function getTeamPlan(db: Db, query: { teamId: string; today: string
   const highLevel = (await getCapacityMode(holidayDb)) === "High level";
   const fteHistory = highLevel ? await getTeamFte(db, team.id) : [];
   const adjustment = highLevel ? await getCountryAdjustment(holidayDb, team.baseLocation) : null;
+
+  const releases = (await db.select().from(t.releases)).map((r) => ({ releaseId: r.releaseId, kind: r.kind, phase: r.phase, start: r.startDate, end: r.endDate }));
 
   const row = async (periodId: string, editLevel: PlanRow["editLevel"]): Promise<PlanRow> => {
     const input = await loadTeamCapacityInput(db, { teamId: team.id, periodId, mode: "Auto" }, holidayDb);
@@ -77,6 +83,11 @@ export async function getTeamPlan(db: Db, query: { teamId: string; today: string
         : "Ready",
       editLevel,
       missing,
+      ...(() => {
+        if (editLevel !== "Sprint override") return { legalRelease: null, functionalRelease: null };
+        const r = sprintReleases(input.period, releases);
+        return { legalRelease: r.legal, functionalRelease: r.functional };
+      })(),
     };
   };
 
