@@ -1,7 +1,8 @@
 import { expect, test } from "@playwright/test";
 
 // UC09 / FR-07: a person's own leave, separate from public holidays (sean, 15 Nov 2026).
-// Uses DRGW sprint S010 (March 2027) so other planner tests are not affected.
+// Uses DRGW sprint S010 (March 2027) so other planner tests are not affected. Cell 5 = Available
+// (Period, Dates, Legal release, Functional release, FTE, Available).
 
 test("book leave for a team member; the planner takes it off; cancel it", async ({ page }) => {
   await page.goto("/p/default/teams/T017/members");
@@ -11,7 +12,7 @@ test("book leave for a team member; the planner takes it off; cancel it", async 
 
   await page.goto("/p/default/teams/T017");
   const s010 = page.getByRole("table", { name: "Sprints" }).getByRole("row", { name: /S010/ });
-  const before = Number(await s010.getByRole("cell").nth(3).innerText());
+  const before = Number(await s010.getByRole("cell").nth(5).innerText());
   await page.goBack();
 
   const form = page.getByRole("form", { name: "Book leave" });
@@ -23,7 +24,7 @@ test("book leave for a team member; the planner takes it off; cancel it", async 
   await expect(booked).toContainText("Booked");
 
   await page.goto("/p/default/teams/T017");
-  expect(Number(await s010.getByRole("cell").nth(3).innerText())).toBeLessThan(before);
+  expect(Number(await s010.getByRole("cell").nth(5).innerText())).toBeLessThan(before);
   await page.goBack();
 
   await booked.getByRole("button", { name: "Cancel leave" }).click();
