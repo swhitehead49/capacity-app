@@ -1,6 +1,8 @@
 import { eq } from "drizzle-orm";
 import type { AllocationSource } from "../domain/capacity/allocation";
+import { highLevelCapacity } from "../domain/capacity/highLevel";
 import { teamCapacity, type CapacityStatus } from "../domain/capacity/teamCapacity";
+import { fteOn, getCapacityMode, getCountryAdjustment, getTeamFte } from "./highLevel";
 import { planningHorizon } from "../domain/planning/periods";
 import * as t from "../infrastructure/db/schema";
 import { loadTeamCapacityInput } from "../infrastructure/db/teamCapacityRepository";
@@ -24,6 +26,8 @@ export interface PlanRow {
   splitSource: AllocationSource | null;
   status: Exclude<CapacityStatus, "Excluded">;
   editLevel: "Sprint override" | "Quarter override"; // what the Edit button opens
+  /** FR-22: in high-level mode, what is missing for this period (e.g. "FTE"); empty in detailed mode. */
+  missing: string[];
 }
 
 /** UC01: everything the Team Planner shows for one team, as of `today`. */
@@ -36,9 +40,21 @@ export async function getTeamPlan(db: Db, query: { teamId: string; today: string
   }));
   const horizon = planningHorizon(query.today, periods);
 
+  // FR-22 (sean, 1 Dec 2026): in high-level mode the team's entered FTE and its country's adjustment replace members.
+  const highLevel = (await getCapacityMode(holidayDb)) === "High level";
+  const fteHistory = highLevel ? await getTeamFte(db, team.id) : [];
+  const adjustment = highLevel ? await getCountryAdjustment(holidayDb, team.baseLocation) : null;
+
   const row = async (periodId: string, editLevel: PlanRow["editLevel"]): Promise<PlanRow> => {
     const input = await loadTeamCapacityInput(db, { teamId: team.id, periodId, mode: "Auto" }, holidayDb);
-    const result = teamCapacity(input);
+    const fte = fteOn(fteHistory, input.period.start);
+    const missing = !highLevel ? [] : [
+      ...(fte === null ? ["FTE"] : []),
+      ...(adjustment ? [] : [team.baseLocation ? `Country adjustment for ${team.baseLocation}` : "Base location"]),
+    ];
+    const result = highLevel
+      ? highLevelCapacity({ fte, period: input.period, adjustment, allocation: input.allocation })
+      : teamCapacity(input);
     const counted = result.members.filter((m) => m.status !== "Excluded");
     return {
       periodId,
@@ -56,10 +72,11 @@ export async function getTeamPlan(db: Db, query: { teamId: string; today: string
       enabling: result.enabling,
       change: result.change,
       splitSource: input.allocation.splitSource,
-      status: counted.some((m) => m.status === "Provisional") ? "Provisional"
+      status: counted.some((m) => m.status === "Provisional") || missing.length ? "Provisional"
         : input.allocation.split === null ? "Calendar capacity only"
         : "Ready",
       editLevel,
+      missing,
     };
   };
 

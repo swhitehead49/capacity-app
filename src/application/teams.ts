@@ -58,6 +58,8 @@ export async function insertTeam(
     await tx.insert(t.allocationSettings).values(team.allocation
       ? firstDefault(team.id, team.effectiveFrom, team.allocation, actor, IMPORTED_REASON)
       : firstDefault(team.id, team.effectiveFrom, standard, actor));
+    // FR-22: an imported team may bring its FTE (high-level mode), from its start date.
+    if (team.fte) await tx.insert(t.teamFte).values({ teamId: team.id, effectiveFrom: team.effectiveFrom, fte: team.fte, reason: IMPORTED_REASON });
   await tx.insert(t.auditLog).values({
     actor, entity: "teams", entityId: team.id, action: "add", reason: `Team starts ${team.effectiveFrom}`, before: null, after: row,
   });

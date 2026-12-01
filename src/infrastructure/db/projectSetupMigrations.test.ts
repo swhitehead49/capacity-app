@@ -94,3 +94,18 @@ describe("migration 0022: people are in a country, not a region (FR-05e, sean, 2
     expect(people).toEqual(["DE", "IN", null]);
   });
 });
+
+describe("migration 0023: a system in use switches to high-level mode (FR-22, sean, 1 Dec 2026)", () => {
+  const modeRow = readFileSync("drizzle/0023_high_level_mode.sql", "utf8").split("--> statement-breakpoint").find((s) => s.includes("INSERT INTO \"system_settings\""))!;
+
+  it("an empty database stays Detailed (no row)", async () => {
+    await db.execute(sql.raw(modeRow));
+    expect(await db.select().from(t.systemSettings)).toEqual([]);
+  });
+
+  it("a database with teams becomes High level", async () => {
+    await db.insert(t.teams).values({ id: "T1", name: "A" });
+    await db.execute(sql.raw(modeRow));
+    expect(await db.select().from(t.systemSettings)).toEqual([{ id: 1, capacityMode: "High level" }]);
+  });
+});

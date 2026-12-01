@@ -215,3 +215,31 @@ export const timelineSettings = pgTable("timeline_settings", {
   sprintPrefix: text("sprint_prefix").notNull(),
   extendTo: date("extend_to"), // optional: the calendar runs at least to this quarter end (sean, 15 Nov 2026)
 }, (t) => [check("single_row", sql`${t.id} = 1`)]);
+
+/**
+ * FR-22 (sean, 1 Dec 2026): high-level mode. A country's typical days lost in a year, set once per country by the
+ * Admin (shared, top level), and each month's share of them in % (January first; the twelve total 100).
+ */
+export const countryAdjustments = pgTable("country_adjustments", {
+  country: text("country").primaryKey(), // e.g. "DE"
+  publicHolidays: numeric("public_holidays", { mode: "number" }).notNull(),
+  personalHolidays: numeric("personal_holidays", { mode: "number" }).notNull(),
+  sickDays: numeric("sick_days", { mode: "number" }).notNull(),
+  monthShares: jsonb("month_shares").$type<number[]>().notNull(),
+});
+
+/** FR-22: a team's entered FTE in high-level mode, from a date (the latest one on or before a period's start applies). */
+export const teamFte = pgTable("team_fte", {
+  id: serial("id").primaryKey(),
+  teamId: text("team_id").notNull().references(() => teams.id),
+  effectiveFrom: date("effective_from").notNull(),
+  fte: numeric("fte", { mode: "number" }).notNull(),
+  reason: text("reason"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+/** FR-22: system-wide settings (one row, shared): how capacity is worked out. No row = Detailed. */
+export const systemSettings = pgTable("system_settings", {
+  id: integer("id").primaryKey().default(1),
+  capacityMode: text("capacity_mode", { enum: ["High level", "Detailed"] }).notNull(),
+}, (t) => [check("system_settings_single_row", sql`${t.id} = 1`)]);

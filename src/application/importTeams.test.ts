@@ -1,3 +1,4 @@
+import { getTeamFte } from "./highLevel";
 import { beforeEach, describe, expect, it } from "vitest";
 import * as t from "../infrastructure/db/schema";
 import { createTestDb, type Db } from "../infrastructure/db/testDb";
@@ -41,6 +42,13 @@ describe("importTeams", () => {
     expect((await getTeamDefaults(db, { teamId: "T074", today: "2026-12-01" })).current)
       .toMatchObject({ status: "Active", effectiveFrom: "2026-12-01", overhead: 0.1, contingency: 0, split: { run: 0.6, fix: 0, sustain: 0.2, change: 0.1, enabling: 0 } });
     expect((await getTeamDefaults(db, { teamId: "T075", today })).current).toMatchObject({ overhead: 0.2, split: { run: 0.2 } });
+  });
+
+  it("FR-22: an FTE column sets the team's FTE from its start date; blank means none yet", async () => {
+    const csv = "Team_ID,Team_Name,Start_Date,FTE\nT074,Payments Core,2026-12-01,6.5\nT075,Viewer,,\n";
+    expect(await importTeams(db, actor, { today, csv })).toMatchObject({ ok: true, count: 2 });
+    expect((await getTeamFte(db, "T074")).map((r) => [r.effectiveFrom, r.fte])).toEqual([["2026-12-01", 6.5]]);
+    expect(await getTeamFte(db, "T075")).toEqual([]);
   });
 
   it("refuses IDs or names already in the project, and adds nothing", async () => {

@@ -10,6 +10,7 @@ export interface TeamDraft extends Partial<TeamDetails> {
   baseLocation?: string | null; // a country code, e.g. "DE" (FR-18t, sean 22 Nov 2026)
   effectiveFrom: string;
   allocation?: StartingAllocation; // FR-18x: from the import's % columns; none = the standard allocation
+  fte?: number; // FR-22: the team's FTE from the import (high-level mode); none = not set yet
 }
 
 export function validateTeam(team: TeamDraft): string[] {

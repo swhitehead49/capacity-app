@@ -120,6 +120,14 @@ describe("parseTeamCsv", () => {
     });
   });
 
+  it("FR-22: reads an FTE column (a number above 0; blank = none)", () => {
+    const { teams, errors } = parseTeamCsv("Team_ID,Team_Name,FTE\nT1,A,6.5\nT2,B,\n", { today: "2026-12-01" });
+    expect(errors).toEqual([]);
+    expect(teams.map((x) => x.fte)).toEqual([6.5, undefined]);
+    expect(parseTeamCsv("Team_ID,Team_Name,FTE\nT1,A,lots\nT2,B,0\n", { today: "2026-12-01" }).errors)
+      .toEqual(["Line 2: FTE must be a number above 0", "Line 3: FTE must be a number above 0"]);
+  });
+
   it("says when a start date is not a real date", () => {
     expect(parseTeamCsv(`${head}\nT076,Core,,,31/02/2027\n`, { today }).errors)
       .toEqual(['Line 2: "31/02/2027" is not a real date (use YYYY-MM-DD or DD/MM/YYYY)']);

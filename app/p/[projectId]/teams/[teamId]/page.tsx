@@ -2,6 +2,7 @@ import { showDate } from "@/src/domain/shared/dates";
 import { notFound } from "next/navigation";
 import { ensurePeriods } from "@/src/application/ensurePeriods";
 import { getTeamPlan, type PlanRow } from "@/src/application/getTeamPlan";
+import { getCapacityMode } from "@/src/application/highLevel";
 import { getDb, today } from "@/src/infrastructure/db/appDb";
 import { projectDb } from "@/app/lib/project";
 
@@ -14,12 +15,17 @@ export default async function TeamPlanner({ params }: { params: Promise<{ projec
   await ensurePeriods(db, today(), await getDb()); // UC11: create any missing periods first, from the shared calendar
   const plan = await getTeamPlan(db, { teamId, today: today() }, await getDb()).catch(() => null);
   if (!plan) notFound();
+  const highLevel = (await getCapacityMode(await getDb())) === "High level"; // FR-22
 
   return (
     <>
       <h2>Capacity</h2>
       <p className="muted">Person-days, as of {formatDate(today())}. Use Edit on a sprint or quarter to change its allocation;
         every period starts from the <a href={`/p/${projectId}/teams/${plan.team.id}/default`}>Team default</a>.</p>
+      {highLevel && (
+        <p className="muted">High-level mode: capacity is the team&apos;s <a href={`/p/${projectId}/teams/${plan.team.id}/fte`}>Team FTE</a>,
+          less its country&apos;s adjustment (Reference data → Countries). Team members and leave are not used.</p>
+      )}
       <PlanTable caption="Sprints" rows={plan.sprints} projectId={projectId} teamId={plan.team.id} />
       <PlanTable caption="Quarters" rows={plan.quarters} projectId={projectId} teamId={plan.team.id} />
     </>
@@ -50,7 +56,7 @@ function PlanTable({ caption, rows, projectId, teamId }: { caption: string; rows
             <td>{days(row.change)}</td>
             <td>{days(row.enabling)}</td>
             <td>{row.splitSource ?? <span className="empty">None</span>}</td>
-            <td className={`status-${row.status.replaceAll(" ", "-")}`}>{row.status}</td>
+            <td className={`status-${row.status.replaceAll(" ", "-")}`}>{row.status}{row.missing.length > 0 && <span className="muted"> (missing {row.missing.join(", ")})</span>}</td>
             <td><a className="edit" href={`/p/${projectId}/teams/${teamId}/periods/${row.periodId}/edit`}>Edit</a></td>
           </tr>
         ))}

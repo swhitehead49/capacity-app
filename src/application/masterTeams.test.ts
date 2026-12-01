@@ -1,3 +1,4 @@
+import { getTeamFte } from "./highLevel";
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import * as t from "../infrastructure/db/schema";
@@ -77,6 +78,14 @@ describe("syncTeams", () => {
     expect((await getTeamDefaults(project, { teamId: "T9", today })).current)
       .toMatchObject({ status: "Active", effectiveFrom: "2026-11-02", overhead: 0.1, split: { run: 0.6 } });
     expect((await getTeamDefaults(project, { teamId: "T1", today })).current).toMatchObject({ overhead: 0.2 }); // the standard
+  });
+
+  it("FR-22: a team imported with an FTE starts with it in every project", async () => {
+    const csv = "Team_ID,Team_Name,Start_Date,FTE\nT9,Orders,2026-11-02,4.5\n";
+    expect(await importTeams(shared, actor, { today, csv })).toMatchObject({ ok: true });
+    await syncTeams(project, shared, today);
+    expect((await getTeamFte(project, "T9")).map((r) => [r.effectiveFrom, r.fte])).toEqual([["2026-11-02", 4.5]]);
+    expect(await getTeamFte(project, "T1")).toEqual([]);
   });
 
   it("passes on the Admin's changes, but keeps what the project decided (included, retired)", async () => {

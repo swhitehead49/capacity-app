@@ -57,6 +57,14 @@ async function importedStarts(shared: Db): Promise<Map<string, StandardAllocatio
   return starts;
 }
 
+/** FR-22: the FTE each team was imported with, from the master list, by team. */
+async function importedFtes(shared: Db): Promise<Map<string, { effectiveFrom: string; fte: number }>> {
+  const rows = await shared.select().from(t.teamFte).where(eq(t.teamFte.reason, IMPORTED_REASON)).orderBy(asc(t.teamFte.id));
+  const ftes = new Map<string, { effectiveFrom: string; fte: number }>();
+  for (const r of rows) if (!ftes.has(r.teamId)) ftes.set(r.teamId, { effectiveFrom: r.effectiveFrom, fte: r.fte });
+  return ftes;
+}
+
 /** Brings the project's copies of the master teams up to date. The Default project holds the master list itself. */
 export async function syncTeams(project: Db, shared: Db, today: string, actor = "Capacity Admin"): Promise<void> {
   if (project === shared) return;
@@ -83,6 +91,7 @@ export async function syncTeams(project: Db, shared: Db, today: string, actor = 
 
   const standard = (await resolveStandard(project, shared))?.standard ?? null;
   const imported = await importedStarts(shared);
+  const ftes = project === shared ? new Map() : await importedFtes(shared);
   const master = await shared.select().from(t.teams);
   const masterNames = await namesByTeam(shared);
   await project.transaction(async (tx) => {
@@ -102,6 +111,8 @@ export async function syncTeams(project: Db, shared: Db, today: string, actor = 
       await tx.insert(t.allocationSettings).values(own
         ? firstDefault(team.id, startOf(names) ?? today, own, actor, IMPORTED_REASON)
         : firstDefault(team.id, startOf(names) ?? today, standard, actor));
+      const fte = ftes.get(team.id); // FR-22: imported with its FTE
+      if (fte) await tx.insert(t.teamFte).values({ teamId: team.id, ...fte, reason: IMPORTED_REASON });
     }
     for (const team of changed) {
       const moved = copies.find((x) => x.id === team.id)?.valueStream !== team.valueStream;
@@ -147,8 +158,9 @@ async function usedIn(db: Db, teamId: string): Promise<boolean> {
   const [links] = await db.select({ n: count() }).from(t.teamSuccessors)
     .where(or(eq(t.teamSuccessors.teamId, teamId), eq(t.teamSuccessors.successorTeamId, teamId)));
   const [retired] = await db.select({ n: count() }).from(t.teams).where(and(eq(t.teams.id, teamId), isNotNull(t.teams.retiredOn)));
+  const [ftes] = await db.select({ n: count() }).from(t.teamFte).where(eq(t.teamFte.teamId, teamId)); // FR-22
   const n = (row: { n: number } | undefined) => row?.n ?? 0;
-  return n(members) > 0 || n(settings) > 1 || n(links) > 0 || n(retired) > 0;
+  return n(members) > 0 || n(settings) > 1 || n(ftes) > 1 || n(links) > 0 || n(retired) > 0;
 }
 
 /**
@@ -167,6 +179,7 @@ export async function deleteMasterTeam(shared: Db, projects: Db[], actor: string
     await db.transaction(async (tx) => {
       await lock(tx);
       await tx.delete(t.allocationSettings).where(eq(t.allocationSettings.teamId, team.id));
+      await tx.delete(t.teamFte).where(eq(t.teamFte.teamId, team.id)); // FR-22
       await tx.delete(t.teamNameHistory).where(eq(t.teamNameHistory.teamId, team.id));
       await tx.delete(t.teams).where(eq(t.teams.id, team.id));
       if (db === shared) {
@@ -300,6 +313,7 @@ export async function purgeTeam(
         await tx.delete(t.people).where(inArray(t.people.email, leaving));
       }
       await tx.delete(t.allocationSettings).where(eq(t.allocationSettings.teamId, team.id));
+      await tx.delete(t.teamFte).where(eq(t.teamFte.teamId, team.id)); // FR-22
       await tx.delete(t.teamSuccessors).where(or(eq(t.teamSuccessors.teamId, team.id), eq(t.teamSuccessors.successorTeamId, team.id)));
       await tx.delete(t.teamNameHistory).where(eq(t.teamNameHistory.teamId, team.id));
       await tx.delete(t.teams).where(eq(t.teams.id, team.id));

@@ -53,6 +53,7 @@ const COLUMNS = {
   sustain: ["technical_improvements_pct", "sustain_pct"],
   change: ["change_pct"],
   enabling: ["enabling_training_pct"],
+  fte: ["fte", "team_fte"], // FR-22 (sean, 1 Dec 2026): the team's FTE for high-level mode
 } as const;
 
 export function parseTeamCsv(text: string, options: { today: string }): { teams: TeamDraft[]; errors: string[] } {
@@ -107,7 +108,13 @@ export function readTeamCsv(text: string, { today }: { today: string }): TeamCsv
     };
     const starting = readStartingAllocation(Object.fromEntries(PCT_COLUMNS.map(([field]) => [field, cell(field)])) as Record<PctField, string>);
     if (starting.allocation) team.allocation = starting.allocation;
-    const problems = start ? [...validateTeam(team), ...starting.errors] : [`"${rawStart}" is not a real date (use YYYY-MM-DD or DD/MM/YYYY)`];
+    const fteErrors: string[] = [];
+    if (cell("fte")) {
+      const fte = Number(cell("fte"));
+      if (Number.isFinite(fte) && fte > 0) team.fte = fte;
+      else fteErrors.push("FTE must be a number above 0");
+    }
+    const problems = start ? [...validateTeam(team), ...starting.errors, ...fteErrors] : [`"${rawStart}" is not a real date (use YYYY-MM-DD or DD/MM/YYYY)`];
     const sameId = teams.find((x) => x.id.toLowerCase() === team.id.toLowerCase());
     const sameNameInStream = teams.find((x) => sameName(x.name, team.name) && sameName(x.valueStream ?? "", team.valueStream ?? ""));
     if (!problems.length && sameId) problems.push(`Team ID ${team.id} is also on line ${sameId.line}`);
