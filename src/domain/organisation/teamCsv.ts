@@ -51,7 +51,7 @@ const COLUMNS = {
   run: ["maintenance_pct", "run_pct"],
   fix: ["fix_pct"],
   sustain: ["technical_improvements_pct", "sustain_pct"],
-  change: ["change_pct"],
+  change: ["change_pct", "feature_pct"], // sean's 2 Dec 2026 file calls Change "Feature"
   enabling: ["enabling_training_pct"],
   fte: ["fte", "team_fte"], // FR-22 (sean, 1 Dec 2026): the team's FTE for high-level mode
 } as const;
@@ -110,9 +110,9 @@ export function readTeamCsv(text: string, { today }: { today: string }): TeamCsv
     if (starting.allocation) team.allocation = starting.allocation;
     const fteErrors: string[] = [];
     if (cell("fte")) {
-      const fte = Number(cell("fte"));
+      const fte = Number(cell("fte").replace(/^(\d+),(\d+)$/, "$1.$2"));
       if (Number.isFinite(fte) && fte > 0) team.fte = fte;
-      else fteErrors.push("FTE must be a number above 0");
+      else if (fte !== 0) fteErrors.push("FTE must be a number above 0"); // sean, 2 Dec 2026: 0 = not known yet, like blank
     }
     const problems = start ? [...validateTeam(team), ...starting.errors, ...fteErrors] : [`"${rawStart}" is not a real date (use YYYY-MM-DD or DD/MM/YYYY)`];
     const sameId = teams.find((x) => x.id.toLowerCase() === team.id.toLowerCase());

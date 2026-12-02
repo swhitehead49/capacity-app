@@ -124,8 +124,16 @@ describe("parseTeamCsv", () => {
     const { teams, errors } = parseTeamCsv("Team_ID,Team_Name,FTE\nT1,A,6.5\nT2,B,\n", { today: "2026-12-01" });
     expect(errors).toEqual([]);
     expect(teams.map((x) => x.fte)).toEqual([6.5, undefined]);
-    expect(parseTeamCsv("Team_ID,Team_Name,FTE\nT1,A,lots\nT2,B,0\n", { today: "2026-12-01" }).errors)
+    expect(parseTeamCsv("Team_ID,Team_Name,FTE\nT1,A,lots\nT2,B,-1\n", { today: "2026-12-01" }).errors)
       .toEqual(["Line 2: FTE must be a number above 0", "Line 3: FTE must be a number above 0"]);
+  });
+
+  it("sean, 2 Dec 2026: reads Team_FTE (0 = not known yet, like blank) and Feature_Pct as Change", () => {
+    const csv = "Team_ID,Team_Name,Team_FTE,Organisational_Pct,Maintenance_Pct,Feature_Pct,Total_Pct,\nT1,A,0,20,40,40,100,100\nT2,B,4.7,,,,,\n,,,,,,,\n";
+    const { teams, errors } = parseTeamCsv(csv, { today: "2026-12-02" });
+    expect(errors).toEqual([]);
+    expect(teams.map((x) => x.fte)).toEqual([undefined, 4.7]);
+    expect(teams[0]?.allocation).toMatchObject({ overhead: 0.2, split: { run: 0.4, change: 0.4 } });
   });
 
   it("says when a start date is not a real date", () => {
