@@ -79,6 +79,11 @@ describe("getCapacitySummary (FR-19c)", () => {
     expect(row).toMatchObject({ teams: 1, headcount: 2 });
   });
 
+  it("shows every sprint of the calendar, not just to the end of next quarter (sean, 2 Dec 2026)", async () => {
+    const summary = await getCapacitySummary(db, { today, scope: { kind: "all" } });
+    expect(summary.sprints.at(-1)?.periodId).toBe("S052");
+  });
+
   it("gives quarters too, and leaves out retired teams", async () => {
     await db.update(t.teams).set({ retiredOn: "2026-01-01" }).where(eq(t.teams.id, "T002"));
     const summary = await getCapacitySummary(db, { today, scope: { kind: "all" } });

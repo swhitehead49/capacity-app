@@ -37,6 +37,11 @@ describe("getCapacityExport (FR-19d)", () => {
     expect(rows.length % 2).toBe(0);
   });
 
+  it("runs to the last sprint of the calendar, not just to the end of next quarter (sean, 2 Dec 2026)", async () => {
+    const sprints = [...new Set((await getCapacityExport(db, { today })).map((r) => r.sprint))];
+    expect(sprints.at(-1)).toBe("S052");
+  });
+
   it("names the sprint's quarter, dates, value stream and team", async () => {
     const row = (await getCapacityExport(db, { today })).find((r) => r.sprint === "S001" && r.teamId === "T002")!;
     expect(row).toMatchObject({

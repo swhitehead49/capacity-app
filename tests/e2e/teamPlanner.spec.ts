@@ -14,11 +14,11 @@ test("Team planning lists the project's teams; Capacity opens a team's planner",
   await expect(page.getByRole("heading", { name: "DRGW" })).toBeVisible();
 });
 
-test("shows 12 sprints and 5 quarters with the capacity already known", async ({ page }) => {
+test("shows every sprint to the end of the calendar (31) and 5 quarters with the capacity already known", async ({ page }) => {
   await page.goto("/p/default/teams/T017");
 
   const sprints = page.getByRole("table", { name: "Sprints" });
-  await expect(sprints.getByRole("row")).toHaveCount(13); // header + 12
+  await expect(sprints.getByRole("row")).toHaveCount(32); // header + 31 sprints to the end of 2027 (sean, 2 Dec 2026)
   const s001 = sprints.getByRole("row", { name: /S001/ });
   await expect(s001).toContainText("26/10/2026");
   await expect(s001).toContainText("72.5"); // available person-days

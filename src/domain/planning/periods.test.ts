@@ -33,14 +33,11 @@ describe("planningHorizon on 8 Nov 2026", () => {
     expect(horizon.sprints[0]?.id).toBe("S001");
   });
 
-  it("runs sprints to the end of next quarter (31 Mar 2027), including one that starts before it ends", () => {
-    const last = horizon.sprints.at(-1);
-    expect(last?.id).toBe("S012"); // 29 Mar – 11 Apr 2027
-    expect(horizon.sprints).toHaveLength(12);
-  });
-
-  it("shows quarters from now to the end of next year", () => {
-    expect(horizon.quarters.map((q) => q.id)).toEqual(["2026-Q4", "2027-Q1", "2027-Q2", "2027-Q3", "2027-Q4"]);
+  // sean, 2 Dec 2026: every sprint and quarter to the end of the calendar (it used to stop sprints at next quarter).
+  it("runs sprints and quarters to the end of the calendar", () => {
+    expect(horizon.sprints).toHaveLength(sprints.length);
+    expect(horizon.sprints.at(-1)?.id).toBe("S052");
+    expect(horizon.quarters).toHaveLength(quarters.length);
   });
 
   it("drops finished sprints", () => {
@@ -53,9 +50,10 @@ describe("planningHorizon on 8 Nov 2026", () => {
 describe("periodsNeeded", () => {
   const timeline = { firstSprintStart: "2026-10-26", sprintLengthDays: 14, sprintPrefix: "S" };
 
-  it("on 8 Nov 2026 covers S001–S012 and 2026-Q4 to 2027-Q4", () => {
+  // sean, 2 Dec 2026: sprints are created as far ahead as quarters (end of next year), so capacity can be shown that far.
+  it("on 8 Nov 2026 covers sprints to the end of 2027 (S001–S031) and 2026-Q4 to 2027-Q4", () => {
     const needed = periodsNeeded("2026-11-08", timeline);
-    expect(needed.filter((p) => p.type === "Sprint").map((p) => p.id).at(-1)).toBe("S012");
+    expect(needed.filter((p) => p.type === "Sprint").map((p) => p.id).at(-1)).toBe("S031"); // 20 Dec 2027 – 2 Jan 2028
     expect(needed.filter((p) => p.type === "Quarter").map((p) => p.id))
       .toEqual(["2026-Q4", "2027-Q1", "2027-Q2", "2027-Q3", "2027-Q4"]);
   });
@@ -63,7 +61,7 @@ describe("periodsNeeded", () => {
   it("grows as time passes, and sprint numbers never change", () => {
     const later = periodsNeeded("2027-06-01", timeline);
     expect(later.find((p) => p.id === "S001")).toMatchObject({ start: "2026-10-26" });
-    expect(later.filter((p) => p.type === "Sprint").at(-1)?.start ?? "").toBe("2027-09-27"); // last sprint starting by 30 Sep 2027
+    expect(later.filter((p) => p.type === "Sprint").at(-1)?.start ?? "").toBe("2028-12-18"); // last sprint starting by 31 Dec 2028
     expect(later.filter((p) => p.type === "Quarter").at(-1)?.id).toBe("2028-Q4");
   });
 

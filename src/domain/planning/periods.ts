@@ -34,17 +34,15 @@ export function generateQuarters(options: { from: IsoDate; count: number }): Pla
 }
 
 /**
- * Team Planner horizon (agreed 8 Nov 2026):
- * sprints from the current one to the end of next quarter (a sprint that starts before then is included);
- * quarters from the current one to the end of next calendar year.
+ * Team Planner horizon: every sprint and quarter from the current one to the end of the sprint calendar
+ * (sean, 2 Dec 2026; it used to stop sprints at the end of next quarter). The same for the Capacity summary and export.
  */
 export function planningHorizon(today: IsoDate, periods: PlanningPeriod[]) {
-  const { sprintLimit, quarterLimit } = horizonLimits(today);
-  const inHorizon = (type: PlanningPeriod["type"], limit: IsoDate) =>
+  const inHorizon = (type: PlanningPeriod["type"]) =>
     periods
-      .filter((p) => p.type === type && p.end >= today && p.start <= limit)
+      .filter((p) => p.type === type && p.end >= today)
       .sort((a, b) => a.start.localeCompare(b.start));
-  return { sprints: inHorizon("Sprint", sprintLimit), quarters: inHorizon("Quarter", quarterLimit) };
+  return { sprints: inHorizon("Sprint"), quarters: inHorizon("Quarter") };
 }
 
 export interface TimelineSettings {
@@ -62,7 +60,8 @@ export interface TimelineSettings {
 export function periodsNeeded(today: IsoDate, timeline: TimelineSettings): PlanningPeriod[] {
   const automatic = horizonLimits(today);
   const later = (a: IsoDate, b: IsoDate | null | undefined) => (b && b > a ? b : a);
-  const sprintLimit = later(automatic.sprintLimit, timeline.extendTo);
+  // sean, 2 Dec 2026: sprints are created as far ahead as quarters (end of next year), so capacity can be shown that far.
+  const sprintLimit = later(automatic.quarterLimit, timeline.extendTo);
   const quarterLimit = later(automatic.quarterLimit, timeline.extendTo);
   const sprintCount = Math.floor(daysBetween(timeline.firstSprintStart, sprintLimit) / timeline.sprintLengthDays) + 1;
   const sprints = generateSprints({
@@ -79,7 +78,6 @@ export function periodsNeeded(today: IsoDate, timeline: TimelineSettings): Plann
 
 function horizonLimits(today: IsoDate) {
   return {
-    sprintLimit: addDays(addMonths(quarterStart(today), 6), -1), // end of next quarter
     quarterLimit: `${Number(today.slice(0, 4)) + 1}-12-31`, // end of next calendar year
   };
 }

@@ -25,8 +25,8 @@ describe("ensurePeriods", () => {
 
   it("creates the sprints and quarters for the window", async () => {
     const added = await ensurePeriods(db, "2026-11-08");
-    expect(added).toBe(17); // 12 sprints + 5 quarters
-    expect(await db.select().from(t.planningPeriods)).toHaveLength(17);
+    expect(added).toBe(36); // 31 sprints (to the end of 2027) + 5 quarters
+    expect(await db.select().from(t.planningPeriods)).toHaveLength(36);
   });
 
   it("adds nothing when run again", async () => {

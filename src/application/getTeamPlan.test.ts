@@ -23,11 +23,11 @@ beforeEach(async () => {
 });
 
 describe("getTeamPlan for DRGW on 8 Nov 2026", () => {
-  it("lists 12 sprints, then 5 quarters", async () => {
+  it("lists every sprint in the calendar (sean, 2 Dec 2026), then the quarters", async () => {
     const plan = await getTeamPlan(db, { teamId: "T017", today: "2026-11-08" });
     expect(plan.team).toEqual({ id: "T017", name: "DRGW" });
-    expect(plan.sprints.map((r) => r.periodId)).toHaveLength(12);
-    expect(plan.quarters.map((r) => r.periodId)).toEqual(["2026-Q4", "2027-Q1", "2027-Q2", "2027-Q3", "2027-Q4"]);
+    expect(plan.sprints.map((r) => r.periodId)).toHaveLength(52);
+    expect(plan.quarters.map((r) => r.periodId)).toHaveLength(9); // 2026-Q4 to 2028-Q4, all the calendar has
   });
 
   it("shows the known capacity for the current sprint", async () => {
