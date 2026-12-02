@@ -14,3 +14,12 @@ test("the Capacity summary shows all teams, one value stream or one team", async
   await expect(page.getByRole("heading", { name: /Team: DRGW/ })).toBeVisible();
   await expect(sprints.getByRole("row", { name: /^S001/ }).getByRole("cell").nth(2)).toHaveText("1");
 });
+
+// FR-19d (sean, 2 Dec 2026): one capacity export to Excel, one row per sprint and team.
+test("the Capacity summary downloads the capacity as an Excel file", async ({ page }) => {
+  await page.goto("/p/default/summary");
+  const download = page.waitForEvent("download");
+  await page.getByRole("link", { name: "Download to Excel" }).click();
+  const file = await download;
+  expect(file.suggestedFilename()).toMatch(/^Capacity .+\.xlsx$/);
+});

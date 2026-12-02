@@ -38,6 +38,10 @@ export default async function CapacitySummary({ params, searchParams }: { params
       <p className="muted">Person-days, as of {formatDate(today())}, from each team&apos;s plan. The categories add up to the
         available days; a team without an allocation counts as Not allocated. Functional total = Technical improvements + Change;
         Non-functional total = Maintenance + Organisational.</p>
+      <p>
+        <a className="button" href={`/p/${projectId}/summary/export`} download>Download to Excel</a>{" "}
+        <span className="muted">Every team in the project, one row per sprint, with its value stream, totals and categories.</span>
+      </p>
 
       <form method="get" className="filters summary-picker" aria-label="Show capacity for">
         <label>Show
