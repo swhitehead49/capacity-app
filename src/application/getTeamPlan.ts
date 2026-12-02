@@ -6,7 +6,7 @@ import { teamCapacity, type CapacityStatus } from "../domain/capacity/teamCapaci
 import { fteOn, getCapacityMode, getCountryAdjustment, getTeamFte } from "./highLevel";
 import { planningHorizon } from "../domain/planning/periods";
 import * as t from "../infrastructure/db/schema";
-import { loadTeamCapacityInput } from "../infrastructure/db/teamCapacityRepository";
+import { loadTeamCapacityInputs } from "../infrastructure/db/teamCapacityRepository";
 import type { Db } from "../infrastructure/db/testDb";
 
 export interface PlanRow {
@@ -51,8 +51,13 @@ export async function getTeamPlan(db: Db, query: { teamId: string; today: string
 
   const releases = (await db.select().from(t.releases)).map((r) => ({ releaseId: r.releaseId, kind: r.kind, phase: r.phase, start: r.startDate, end: r.endDate }));
 
-  const row = async (periodId: string, editLevel: PlanRow["editLevel"]): Promise<PlanRow> => {
-    const input = await loadTeamCapacityInput(db, { teamId: team.id, periodId, mode: "Auto" }, holidayDb);
+  // Everything for every period in one go (a fixed handful of queries), so a long calendar stays quick.
+  const inputs = await loadTeamCapacityInputs(db, {
+    teamId: team.id, periodIds: [...horizon.sprints, ...horizon.quarters].map((p) => p.id), mode: "Auto",
+  }, holidayDb);
+
+  const row = (periodId: string, editLevel: PlanRow["editLevel"]): PlanRow => {
+    const input = inputs.get(periodId)!;
     const fte = fteOn(fteHistory, input.period.start);
     const missing = !highLevel ? [] : [
       ...(fte === null ? ["FTE"] : []),
@@ -93,7 +98,7 @@ export async function getTeamPlan(db: Db, query: { teamId: string; today: string
 
   return {
     team: { id: team.id, name: team.name },
-    sprints: await Promise.all(horizon.sprints.map((p) => row(p.id, "Sprint override"))),
-    quarters: await Promise.all(horizon.quarters.map((p) => row(p.id, "Quarter override"))),
+    sprints: horizon.sprints.map((p) => row(p.id, "Sprint override")),
+    quarters: horizon.quarters.map((p) => row(p.id, "Quarter override")),
   };
 }
