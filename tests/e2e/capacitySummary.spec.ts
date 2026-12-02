@@ -19,7 +19,9 @@ test("the Capacity summary shows all teams, one value stream or one team", async
 test("the Capacity summary downloads the capacity as an Excel file", async ({ page }) => {
   await page.goto("/p/default/summary");
   const download = page.waitForEvent("download");
-  await page.getByRole("link", { name: "Download to Excel" }).click();
+  const form = page.getByRole("form", { name: "Download to Excel" });
+  await form.getByLabel("End quarter").selectOption("2027-Q2");
+  await form.getByRole("button", { name: "Download to Excel" }).click();
   const file = await download;
-  expect(file.suggestedFilename()).toMatch(/^Capacity .+\.xlsx$/);
+  expect(file.suggestedFilename()).toMatch(/^Capacity .+ to 2027-Q2\.xlsx$/);
 });

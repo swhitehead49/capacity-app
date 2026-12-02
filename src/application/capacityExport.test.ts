@@ -42,6 +42,13 @@ describe("getCapacityExport (FR-19d)", () => {
     expect(sprints.at(-1)).toBe("S052");
   });
 
+  it("can stop at a chosen end quarter: only sprints in that quarter or before (sean, 2 Dec 2026)", async () => {
+    const rows = await getCapacityExport(db, { today, toQuarter: "2027-Q1" });
+    const quarters = [...new Set(rows.map((r) => r.quarter))];
+    expect(quarters).toEqual(["2026-Q4", "2027-Q1"]);
+    expect(rows.at(-1)?.sprint).toBe("S012"); // starts 29/03/2027, the last sprint starting in 2027-Q1
+  });
+
   it("names the sprint's quarter, dates, value stream and team", async () => {
     const row = (await getCapacityExport(db, { today })).find((r) => r.sprint === "S001" && r.teamId === "T002")!;
     expect(row).toMatchObject({

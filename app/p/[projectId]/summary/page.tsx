@@ -38,10 +38,16 @@ export default async function CapacitySummary({ params, searchParams }: { params
       <p className="muted">Person-days, as of {formatDate(today())}, from each team&apos;s plan. The categories add up to the
         available days; a team without an allocation counts as Not allocated. Functional total = Technical improvements + Change;
         Non-functional total = Maintenance + Organisational.</p>
-      <p>
-        <a className="button" href={`/p/${projectId}/summary/export`} download>Download to Excel</a>{" "}
-        <span className="muted">Every team in the project, one row per sprint, with its value stream, totals and categories.</span>
-      </p>
+      {/* FR-19d: download to Excel, up to a chosen end quarter (sean, 2 Dec 2026) */}
+      <form method="get" action={`/p/${projectId}/summary/export`} className="filters" aria-label="Download to Excel">
+        <label>End quarter
+          <select name="toQuarter" defaultValue={summary.quarters.at(-1)?.periodId ?? ""}>
+            {summary.quarters.map((q) => <option key={q.periodId} value={q.periodId}>{q.periodId}</option>)}
+          </select>
+        </label>
+        <button type="submit">Download to Excel</button>
+        <span className="muted">Every team in the project, one row per sprint up to the end quarter, with its value stream, totals and categories.</span>
+      </form>
 
       <form method="get" className="filters summary-picker" aria-label="Show capacity for">
         <label>Show

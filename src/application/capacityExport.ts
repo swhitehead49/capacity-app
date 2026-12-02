@@ -45,8 +45,9 @@ export const EXPORT_COLUMNS: (XlsxColumn & { field: keyof ExportRow })[] = [
   { field: "nonFunctional", heading: "Non-functional total", kind: "number" },
 ];
 
-export async function getCapacityExport(db: Db, query: { today: string }, holidayDb: Db = db): Promise<ExportRow[]> {
-  const { today } = query;
+/** `toQuarter` (e.g. "2027-Q4", sean 2 Dec 2026): only sprints in that quarter or earlier; left out = the whole calendar. */
+export async function getCapacityExport(db: Db, query: { today: string; toQuarter?: string | null }, holidayDb: Db = db): Promise<ExportRow[]> {
+  const { today, toQuarter } = query;
   const teams = (await listProjectTeams(db, today)).filter((x) => !x.status.startsWith("Retired"));
   const plans = await teamPlans(db, teams.map((x) => x.id), today, holidayDb);
   const quarterOf = new Map((await db.select().from(t.planningPeriods)).map((p) => [p.id, p.parentPeriodId]));
@@ -65,7 +66,9 @@ export async function getCapacityExport(db: Db, query: { today: string }, holida
       nonFunctional: maintenance + days.overhead,
     };
   }));
-  return rows.sort((a, b) => a.start.localeCompare(b.start) || a.teamId.localeCompare(b.teamId));
+  return rows
+    .filter((r) => !toQuarter || (r.quarter !== null && r.quarter <= toQuarter)) // "2027-Q1" < "2027-Q4" < "2028-Q1"
+    .sort((a, b) => a.start.localeCompare(b.start) || a.teamId.localeCompare(b.teamId));
 }
 
 /** The rows as Excel cells, in column order. */
