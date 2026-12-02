@@ -14,11 +14,12 @@ test("Team planning lists the project's teams; Capacity opens a team's planner",
   await expect(page.getByRole("heading", { name: "DRGW" })).toBeVisible();
 });
 
-test("shows every sprint to the end of the calendar (31) and 5 quarters with the capacity already known", async ({ page }) => {
+test("shows every sprint and quarter to the end of the calendar, with the capacity already known", async ({ page }) => {
   await page.goto("/p/default/teams/T017");
 
   const sprints = page.getByRole("table", { name: "Sprints" });
-  await expect(sprints.getByRole("row")).toHaveCount(32); // header + 31 sprints to the end of 2027 (sean, 2 Dec 2026)
+  // sean, 2 Dec 2026: every sprint to the end of the calendar: at least the end of next year (another test may extend it).
+  await expect(sprints.getByRole("row", { name: /^S031/ })).toBeVisible(); // 20/12/2027
   const s001 = sprints.getByRole("row", { name: /S001/ });
   await expect(s001).toContainText("26/10/2026");
   await expect(s001).toContainText("72.5"); // available person-days
@@ -26,7 +27,7 @@ test("shows every sprint to the end of the calendar (31) and 5 quarters with the
   await expect(s001).toContainText("Team default");
 
   const quarters = page.getByRole("table", { name: "Quarters" });
-  await expect(quarters.getByRole("row")).toHaveCount(6); // header + 5
+  await expect(quarters.getByRole("row", { name: /^2027-Q4/ })).toBeVisible();
   await expect(quarters.getByRole("row", { name: /2027-Q2/ })).toContainText("Provisional");
 });
 
